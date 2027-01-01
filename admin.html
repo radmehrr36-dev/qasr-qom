@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیریت | محصولات ارگانیک قصر [قم]</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='47' fill='%23171512' stroke='%23C99A3C' stroke-width='4'/%3E%3Cpath d='M28 62 L24 36 L40 48 L50 30 L60 48 L76 36 L72 62 Z' fill='%23C99A3C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="wrap header-in">
+    <div class="logo-badge" aria-hidden="true">
+      <span class="crown">♛</span><span class="qasr">Qasr</span><span class="org">Organic Products</span>
+    </div>
+    <div class="brand-text">
+      <strong>پنل مدیریت قصر قم</strong>
+      <span>درخواست‌ها و محصولات</span>
+    </div>
+    <nav class="nav" aria-label="ناوبری پنل">
+      <a href="index.html">مشاهده سایت</a>
+      <button class="btn ghost small hidden" id="logoutBtn" type="button">خروج</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap admin-shell">
+  <div class="mode-banner" id="modeBanner"></div>
+
+  <!-- ورود -->
+  <section class="login-card hidden" id="loginCard">
+    <div class="logo-badge" aria-hidden="true">
+      <span class="crown">♛</span><span class="qasr">Qasr</span><span class="org">Organic Products</span>
+    </div>
+    <h1 id="loginTitle">ورود مدیر</h1>
+    <p class="sub" id="loginSub"></p>
+    <form id="loginForm" novalidate>
+      <div class="field hidden" id="emailField">
+        <label for="inEmail">ایمیل مدیر</label>
+        <input id="inEmail" type="email" autocomplete="username" placeholder="admin@example.com" dir="ltr" style="text-align:right">
+      </div>
+      <div class="field">
+        <label for="inPassword" id="passwordLabel">رمز عبور</label>
+        <input id="inPassword" type="password" autocomplete="current-password" dir="ltr" style="text-align:right">
+      </div>
+      <div class="field hidden" id="password2Field">
+        <label for="inPassword2">تکرار رمز عبور</label>
+        <input id="inPassword2" type="password" autocomplete="new-password" dir="ltr" style="text-align:right">
+      </div>
+      <button class="btn gold submit-btn" id="loginBtn" type="submit">ورود به پنل</button>
+    </form>
+  </section>
+
+  <!-- پنل -->
+  <section class="hidden" id="panel">
+    <div class="warn-list" id="priceWarnings">
+      <strong>⚠️ پیش از انتشار سایت، این قیمت‌ها را بازبینی کنید:</strong>
+      <ul>
+        <li>قیمت‌های کنجد و ارده از فهرست <b>۱۷ آذر</b> کانال است؛ در <b>۱ دی</b> فهرست قیمت به‌روز اعلام شد ولی متنش خوانا نبود، پس ممکن است قیمت‌ها عوض شده باشند.</li>
+        <li>تخم‌مرغ محلی طبق دستور شما با قیمت بالاتر، <b>۵۲۸٬۰۰۰ تومان</b> برای هر شانه ۳۰تایی، ثبت شده است.</li>
+        <li>قیمت عسل‌ها طبق تأیید شما برای <b>کل ظرف</b> ثبت شده است. وزن و بسته‌بندی هر محصول را هنگام افزودن یا ویرایش در همین پنل، در فیلد «وزن / واحد فروش» خودتان مشخص می‌کنید.</li>
+        <li>«شکلات» چون جزئیاتی در کانال نداشت، غیرفعال است؛ اطلاعاتش را کامل و فعالش کنید.</li>
+      </ul>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="بخش‌های پنل">
+      <button class="tab on" data-tab="dashboard" type="button">داشبورد</button>
+      <button class="tab" data-tab="orders" type="button">درخواست‌ها<span class="count hidden" id="newOrdersCount">۰</span></button>
+      <button class="tab" data-tab="products" type="button">محصولات</button>
+      <button class="tab" data-tab="settings" type="button">تنظیمات و راهنما</button>
+    </div>
+
+    <!-- داشبورد -->
+    <div data-pane="dashboard">
+      <div class="stats">
+        <div class="stat alert"><div class="n" id="statNew">۰</div><div class="t">درخواست جدید (منتظر تماس)</div></div>
+        <div class="stat"><div class="n" id="statOrders">۰</div><div class="t">همه درخواست‌ها</div></div>
+        <div class="stat"><div class="n" id="statProducts">۰</div><div class="t">محصول فعال در سایت</div></div>
+        <div class="stat"><div class="n" id="statMode">—</div><div class="t">حالت اتصال سایت</div></div>
+      </div>
+      <div class="panel">
+        <h2>آخرین درخواست‌ها</h2>
+        <div id="recentOrders"></div>
+      </div>
+    </div>
+
+    <!-- درخواست‌ها -->
+    <div data-pane="orders" class="hidden">
+      <div class="panel">
+        <h2>درخواست‌های ثبت‌شده</h2>
+        <div class="panel-tools">
+          <div class="search-box">
+            <span class="s-ic">🔍</span>
+            <input id="orderSearch" type="search" placeholder="جست‌وجو با نام، موبایل یا کد پیگیری…" aria-label="جست‌وجوی درخواست">
+          </div>
+          <select id="orderStatusFilter" aria-label="پالایه وضعیت">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="new">جدید</option>
+            <option value="contacted">تماس گرفته شد</option>
+            <option value="done">تکمیل شد</option>
+            <option value="cancelled">لغو شد</option>
+          </select>
+          <button class="btn ghost small" id="exportCsv" type="button">خروجی CSV</button>
+          <button class="btn ghost small" id="refreshOrders" type="button">تازه‌سازی</button>
+        </div>
+        <div id="ordersList"></div>
+      </div>
+    </div>
+
+    <!-- محصولات -->
+    <div data-pane="products" class="hidden">
+      <div class="panel">
+        <h2>افزودن / ویرایش محصول</h2>
+        <form id="productForm" novalidate>
+          <input type="hidden" id="pfId">
+          <div class="field-row">
+            <div class="field">
+              <label for="pfName">نام محصول <span class="req">*</span></label>
+              <input id="pfName" type="text" placeholder="مثلاً ارده کنجد">
+            </div>
+            <div class="field">
+              <label for="pfCategory">دسته‌بندی</label>
+              <input id="pfCategory" type="text" list="categoryList" placeholder="کنجد و ارده">
+              <datalist id="categoryList">
+                <option value="کنجد و ارده"></option>
+                <option value="روغن‌ها"></option>
+                <option value="عسل"></option>
+                <option value="خشکبار و خرما"></option>
+                <option value="برنج و تخم‌مرغ"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pfPrice">قیمت (تومان) — خالی = «برای قیمت پیام بدهید»</label>
+              <input id="pfPrice" type="text" inputmode="numeric" placeholder="460000" dir="ltr" style="text-align:right">
+            </div>
+            <div class="field">
+              <label for="pfUnit">وزن / واحد فروش و بسته‌بندی</label>
+              <input id="pfUnit" type="text" placeholder="مثلاً: ۵۰۰ گرم، ۱ کیلوگرم، ظرف ۲۰ کیلویی، شانه ۳۰تایی…">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pfStock">وضعیت موجودی</label>
+              <select id="pfStock">
+                <option value="available">موجود</option>
+                <option value="limited">تعداد محدود</option>
+                <option value="out">ناموجود</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pfIcon">تصویر پیش‌فرض</label>
+              <select id="pfIcon">
+                <option value="sesame">کنجد و ارده</option>
+                <option value="oil">بطری روغن</option>
+                <option value="honey">شیشه عسل</option>
+                <option value="pistachio">پسته</option>
+                <option value="date">خرما</option>
+                <option value="rice">برنج</option>
+                <option value="egg">تخم‌مرغ</option>
+                <option value="leaf">برگ (عمومی)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pfImage">نشانی عکس محصول (اختیاری؛ اگر خالی باشد تصویر پیش‌فرض نمایش داده می‌شود)</label>
+            <input id="pfImage" type="url" dir="ltr" style="text-align:right" placeholder="https://…">
+          </div>
+          <div class="field">
+            <label for="pfDesc">توضیحات</label>
+            <textarea id="pfDesc" rows="3" placeholder="توضیح کوتاه و واقعی محصول…"></textarea>
+          </div>
+          <div class="field-row">
+            <label class="check-line"><input type="checkbox" id="pfFeatured"> پیشنهاد قصر (برچسب ویژه)</label>
+            <label class="check-line"><input type="checkbox" id="pfActive" checked> فعال و قابل مشاهده در سایت</label>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn gold" type="submit" id="saveProductBtn">ذخیره محصول</button>
+            <button class="btn ghost hidden" type="button" id="cancelEditBtn">انصراف از ویرایش</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>همه محصولات</h2>
+        <div id="productsList"></div>
+      </div>
+    </div>
+
+    <!-- تنظیمات -->
+    <div data-pane="settings" class="hidden">
+      <div class="panel">
+        <h2>وضعیت اتصال</h2>
+        <div id="connectionInfo"></div>
+      </div>
+      <div class="panel hidden" id="demoTools">
+        <h2>ابزارهای حالت دمو</h2>
+        <p>در حالت دمو داده‌ها فقط در همین مرورگر هستند. می‌توانید از آن‌ها نسخه پشتیبان بگیرید یا برگردانید.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn ghost small" id="exportJson" type="button">خروجی JSON</button>
+          <label class="btn ghost small" style="cursor:pointer">
+            ورود JSON
+            <input type="file" id="importJson" accept="application/json" class="hidden">
+          </label>
+          <button class="btn danger small" id="resetDemo" type="button">بازنشانی داده‌های دمو</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>راهنمای کوتاه</h2>
+        <ul>
+          <li>راهنمای کامل انتشار روی GitHub و اتصال Supabase در فایل <code class="inline">README-fa.md</code> کنار پروژه است.</li>
+          <li>کانال ایتا: <a href="https://eitaa.com/ghasr_qom" target="_blank" rel="noopener" dir="ltr">@ghasr_qom</a> — ادمین: <a href="https://eitaa.com/TAHA_Arjmande" target="_blank" rel="noopener" dir="ltr">@TAHA_Arjmande</a></li>
+          <li>درخواست جدید را باز کنید، با مشتری تماس بگیرید یا در ایتا پیام بدهید و وضعیت را «تماس گرفته شد» کنید.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- جزئیات درخواست -->
+<div class="modal-wrap" id="orderModal" role="dialog" aria-modal="true" aria-label="جزئیات درخواست">
+  <div class="modal">
+    <button class="icon-btn close-x" data-close="orderModal" type="button" aria-label="بستن">✕</button>
+    <div class="modal-body" id="orderModalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
