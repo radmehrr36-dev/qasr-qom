@@ -1,4 +1,3 @@
-// پنل مدیریت «محصولات ارگانیک قصر [قم]»
 (function () {
   "use strict";
   var GQ = window.GQ, Store = window.Store;
@@ -19,37 +18,23 @@
     return GQ.illustration(p.icon || "leaf");
   }
 
-  // ---------- وضعیت اتصال ----------
   var banner = $("modeBanner");
   if (Store.isReal) {
     banner.className = "mode-banner real";
-    banner.textContent = "✅ حالت واقعی فعال است (Supabase): درخواست مشتری‌ها از همه دستگاه‌ها اینجا دیده می‌شود.";
+    banner.textContent = "اتصال به سرور برقرار است؛ درخواست مشتری‌ها از همه دستگاه‌ها اینجا دیده می‌شود.";
   } else {
     banner.className = "mode-banner";
-    banner.innerHTML = "⚠️ <b>حالت دمو:</b> سایت هنوز به Supabase وصل نیست؛ درخواست‌ها و محصولات فقط در همین مرورگر ذخیره می‌شوند و درخواست مشتری روی گوشی خودش می‌ماند. برای استفاده واقعی، طبق README-fa.md پروژه رایگان Supabase را وصل کنید.";
+    banner.textContent = "اتصال به سرور تنظیم نشده است.";
   }
 
-  // ---------- ورود ----------
   function showLogin() {
     $("loginCard").classList.remove("hidden");
     $("panel").classList.add("hidden");
     $("logoutBtn").classList.add("hidden");
-    if (Store.isReal) {
-      $("loginTitle").textContent = "ورود مدیر";
-      $("loginSub").textContent = "با ایمیل و رمزی وارد شوید که در بخش Authentication سوپابیس برای مدیر ساخته‌اید.";
-      $("emailField").classList.remove("hidden");
-      $("password2Field").classList.add("hidden");
-      $("loginBtn").textContent = "ورود به پنل";
-    } else if (!Store.demoHasPassword()) {
-      $("loginTitle").textContent = "ساخت رمز مدیر (دمو)";
-      $("loginSub").textContent = "اولین ورود در حالت دمو است؛ یک رمز برای پنل همین مرورگر انتخاب کنید. این رمز فقط روی همین دستگاه کار می‌کند.";
-      $("password2Field").classList.remove("hidden");
-      $("loginBtn").textContent = "ساخت رمز و ورود";
-    } else {
-      $("loginTitle").textContent = "ورود مدیر (دمو)";
-      $("loginSub").textContent = "رمز پنل همین مرورگر را وارد کنید.";
-      $("loginBtn").textContent = "ورود به پنل";
-    }
+    $("loginTitle").textContent = "ورود مدیر";
+    $("loginSub").textContent = "ایمیل و رمز مدیر را وارد کنید.";
+    $("emailField").classList.remove("hidden");
+    $("loginBtn").textContent = "ورود به پنل";
   }
   function showPanel() {
     $("loginCard").classList.add("hidden");
@@ -60,17 +45,10 @@
   $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var pw = $("inPassword").value;
-    if (Store.isReal && !$("inEmail").value.trim()) { toast("ایمیل مدیر را وارد کنید.", true); return; }
+    if (!$("inEmail").value.trim()) { toast("ایمیل مدیر را وارد کنید.", true); return; }
     if (pw.length < 4) { toast("رمز عبور باید دست‌کم ۴ نویسه باشد.", true); return; }
     var btn = $("loginBtn"); btn.disabled = true;
-    var action;
-    if (Store.isReal) action = Store.realLogin($("inEmail").value, pw);
-    else if (!Store.demoHasPassword()) {
-      if (pw !== $("inPassword2").value) {
-        btn.disabled = false; toast("رمز عبور و تکرارش یکی نیستند.", true); return;
-      }
-      action = Store.demoSetPassword(pw);
-    } else action = Store.demoLogin(pw);
+    var action = Store.realLogin($("inEmail").value, pw);
     action.then(function () { toast("خوش آمدید 🌿"); showPanel(); })
       .catch(function (err) { toast(err.message, true); })
       .finally(function () { btn.disabled = false; });
@@ -79,7 +57,6 @@
     Store.logout(); showLogin(); toast("از پنل خارج شدید.");
   });
 
-  // ---------- تب‌ها ----------
   document.querySelectorAll("[data-tab]").forEach(function (tab) {
     tab.addEventListener("click", function () {
       document.querySelectorAll("[data-tab]").forEach(function (t) { t.classList.remove("on"); });
@@ -90,7 +67,6 @@
     });
   });
 
-  // ---------- بارگذاری ----------
   function loadAll() {
     Promise.all([Store.listOrders(), Store.listProducts(true)])
       .then(function (res) {
@@ -99,7 +75,7 @@
       })
       .catch(function (err) {
         toast("بارگذاری داده‌ها انجام نشد: " + err.message, true);
-        if (Store.isReal && !Store.isLoggedIn()) showLogin();
+        if (!Store.isLoggedIn()) showLogin();
       });
   }
   function renderAll() { renderDashboard(); renderOrders(); renderProducts(); renderSettings(); }
@@ -119,7 +95,7 @@
     $("statNew").textContent = GQ.toFaDigits(newCount);
     $("statOrders").textContent = GQ.toFaDigits(orders.length);
     $("statProducts").textContent = GQ.toFaDigits(products.filter(function (p) { return p.active !== false; }).length);
-    $("statMode").textContent = Store.isReal ? "واقعی" : "دمو";
+    $("statMode").textContent = Store.isReal ? "متصل" : "قطع";
     var badge = $("newOrdersCount");
     badge.textContent = GQ.toFaDigits(newCount);
     badge.classList.toggle("hidden", newCount === 0);
@@ -128,7 +104,6 @@
       : '<div class="empty"><span class="big">📭</span>هنوز درخواستی ثبت نشده است.</div>';
   }
 
-  // ---------- درخواست‌ها ----------
   function renderOrders() {
     var q = GQ.toEnDigits($("orderSearch").value.trim()).toLowerCase();
     var status = $("orderStatusFilter").value;
@@ -204,7 +179,6 @@
     });
   }
 
-  // خروجی CSV
   $("exportCsv").addEventListener("click", function () {
     var head = ["کد پیگیری", "نام مشتری", "موبایل", "آیدی ایتا", "شهر", "نشانی", "توضیحات", "اقلام", "جمع قیمت‌دار (تومان)", "وضعیت", "زمان ثبت"];
     var lines = orders.map(function (o) {
@@ -224,7 +198,6 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
 
-  // ---------- محصولات ----------
   function renderProducts() {
     $("productsList").innerHTML = products.length ? products.map(function (p) {
       return '<div class="prod-row' + (p.active === false ? " inactive" : "") + '">' +
@@ -317,39 +290,15 @@
     }
   });
 
-  // ---------- تنظیمات ----------
   function renderSettings() {
     var cfg = window.GHASR_CONFIG || {};
     $("connectionInfo").innerHTML =
       '<dl class="kv">' +
-      "<dt>حالت فعلی</dt><dd>" + Store.modeLabel + "</dd>" +
+      "<dt>وضعیت اتصال</dt><dd>" + Store.modeLabel + "</dd>" +
       "<dt>کانال ایتا</dt><dd><a href=\"" + cfg.channelUrl + "\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">" + cfg.channelHandle + "</a></dd>" +
       "<dt>ادمین</dt><dd><a href=\"" + cfg.adminUrl + "\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">" + cfg.adminHandle + "</a></dd>" +
-      "<dt>Supabase</dt><dd>" + (Store.isReal
-        ? "وصل است: <span dir=\"ltr\">" + GQ.escapeHtml(cfg.SUPABASE_URL) + "</span>"
-        : "وصل نیست؛ نشانی پروژه و کلید anon را در فایل <code class=\"inline\">js/config.js</code> وارد کنید (راهنما در README-fa.md).") + "</dd>" +
-      "<dt>انتشار</dt><dd>GitHub Pages (فایل‌های همین پروژه؛ راهنمای قدم‌به‌قدم در README-fa.md)</dd>" +
       "</dl>";
-    $("demoTools").classList.toggle("hidden", Store.isReal);
   }
-  $("exportJson").addEventListener("click", function () {
-    download(new Blob([JSON.stringify(Store.exportDemo(), null, 2)], { type: "application/json" }),
-      "ghasr-demo-backup.json");
-  });
-  $("importJson").addEventListener("change", function (e) {
-    var file = e.target.files[0];
-    if (!file) return;
-    file.text().then(function (text) {
-      Store.importDemo(JSON.parse(text));
-      toast("داده‌ها وارد شد ✅"); loadAll();
-    }).catch(function (err) { toast("ورود داده انجام نشد: " + err.message, true); });
-    e.target.value = "";
-  });
-  $("resetDemo").addEventListener("click", function () {
-    if (!confirm("همه محصولات و درخواست‌های دمو پاک و به حالت اولیه برگردد؟")) return;
-    Store.resetDemo(); toast("داده‌های دمو بازنشانی شد."); loadAll();
-  });
 
-  // ---------- شروع ----------
   if (Store.isLoggedIn()) showPanel(); else showLogin();
 })();

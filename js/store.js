@@ -1,14 +1,3 @@
-// ============================================================
-// لایه داده: دو حالت دارد.
-// ۱) حالت واقعی: Supabase (وقتی SUPABASE_URL و
-//    SUPABASE_ANON_KEY در js/config.js پر شده باشند) —
-//    محصولات و درخواست‌ها بین همه دستگاه‌ها مشترک‌اند.
-//    ثبت درخواست مشتری فقط از راه تابع امن create_order در
-//    دیتابیس انجام می‌شود؛ مشتری به درخواست‌های دیگران و
-//    اطلاعاتشان هیچ دسترسی‌ای ندارد (RLS).
-// ۲) حالت دمو: localStorage همین مرورگر — فقط برای تست و نمایش؛
-//    درخواست مشتری روی دستگاه خودش می‌ماند و به مدیر نمی‌رسد.
-// ============================================================
 (function () {
   "use strict";
   var cfg = window.GHASR_CONFIG || {};
@@ -16,41 +5,8 @@
   var sbAnon = String(cfg.SUPABASE_ANON_KEY || "").trim();
   var isReal = !!(sbUrl && sbAnon);
 
-  var LS_PRODUCTS = "ghasr_products_v1";
-  var LS_ORDERS = "ghasr_orders_v1";
-  var LS_ADMIN_HASH = "ghasr_admin_hash_v1";
   var SS_SESSION = "ghasr_admin_session";
-  var SS_DEMO_AUTH = "ghasr_demo_auth";
 
-  // ---------- دمو: localStorage ----------
-  function lsRead(key, fallback) {
-    try {
-      var raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) { return fallback; }
-  }
-  function lsWrite(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
-
-  function demoProducts() {
-    var list = lsRead(LS_PRODUCTS, null);
-    if (!Array.isArray(list)) {
-      list = JSON.parse(JSON.stringify(window.GHASR_SEED_PRODUCTS || []));
-      lsWrite(LS_PRODUCTS, list);
-    }
-    return list;
-  }
-  function demoOrders() {
-    var list = lsRead(LS_ORDERS, []);
-    return Array.isArray(list) ? list : [];
-  }
-  function sortProducts(list) {
-    return list.slice().sort(function (a, b) {
-      return ((a.sort_order || 0) - (b.sort_order || 0)) ||
-        String(a.created_at || "").localeCompare(String(b.created_at || ""));
-    });
-  }
-
-  // ---------- Supabase REST/Auth (بدون وابستگی خارجی) ----------
   function session() {
     try { return JSON.parse(sessionStorage.getItem(SS_SESSION) || "null"); }
     catch (e) { return null; }
@@ -64,6 +20,9 @@
     }));
   }
   function clearSession() { sessionStorage.removeItem(SS_SESSION); }
+  function notConfigured() {
+    return Promise.reject(new Error("اتصال به سرور تنظیم نشده است."));
+  }
 
   function sbError(data, status) {
     var msg = (data && (data.message || data.error_description || data.msg ||
@@ -101,7 +60,6 @@
     });
   }
 
-  // توکن مدیر را در صورت نیاز تازه می‌کند.
   function ensureToken() {
     var s = session();
     if (!s || !s.access_token) {
@@ -154,20 +112,15 @@
 
   var Store = {
     isReal: isReal,
-    modeLabel: isReal ? "حالت واقعی (Supabase)" : "حالت دمو (فقط همین مرورگر)",
+    modeLabel: isReal ? "متصل" : "قطع",
 
-    // ---------- محصولات ----------
     listProducts: function (admin) {
-      if (isReal) {
-        var path = "/rest/v1/products?select=*&order=sort_order.asc,created_at.asc";
-        if (!admin) path += "&active=eq.true";
-        return sbFetch(path, { auth: !!admin }).then(function (rows) {
-          return Array.isArray(rows) ? rows : [];
-        });
-      }
-      var list = demoProducts();
-      if (!admin) list = list.filter(function (p) { return p.active !== false; });
-      return Promise.resolve(sortProducts(list));
+      if (!isReal) return notConfigured();
+      var path = "/rest/v1/products?select=*&order=sort_order.asc,created_at.asc";
+      if (!admin) path += "&active=eq.true";
+      return sbFetch(path, { auth: !!admin }).then(function (rows) {
+        return Array.isArray(rows) ? rows : [];
+      });
     },
     saveProduct: function (p) {
       var data = cleanProduct(p);
@@ -182,29 +135,14 @@
           method: "POST", auth: true, body: data, prefer: "return=representation"
         }).then(function (rows) { return (rows && rows[0]) || data; });
       }
-      var list = demoProducts();
-      if (p.id) {
-        var idx = list.findIndex(function (x) { return x.id === p.id; });
-        if (idx >= 0) { list[idx] = Object.assign({}, list[idx], data); }
-        else list.push(Object.assign({ id: p.id }, data));
-      } else {
-        data.id = window.GQ.genId();
-        data.created_at = new Date().toISOString();
-        list.push(data);
-      }
-      lsWrite(LS_PRODUCTS, list);
-      return Promise.resolve(data);
+      return notConfigured();
     },
     deleteProduct: function (id) {
-      if (isReal) {
-        return sbFetch("/rest/v1/products?id=eq." + encodeURIComponent(id),
-          { method: "DELETE", auth: true });
-      }
-      lsWrite(LS_PRODUCTS, demoProducts().filter(function (p) { return p.id !== id; }));
-      return Promise.resolve();
+      if (!isReal) return notConfigured();
+      return sbFetch("/rest/v1/products?id=eq." + encodeURIComponent(id),
+        { method: "DELETE", auth: true });
     },
 
-    // ---------- درخواست‌ها ----------
     createOrder: function (order) {
       var payload = {
         code: order.code,
@@ -220,9 +158,7 @@
         status: "new"
       };
       if (isReal) {
-        // ثبت فقط از راه تابع امن دیتابیس: قیمت‌ها و جمع را خود
-        // دیتابیس از روی جدول محصولات بازحساب می‌کند و کد پیگیری
-        // را هم همان‌جا می‌سازد؛ قیمت ارسالی مشتری ملاک نیست.
+
         return sbFetch("/rest/v1/rpc/create_order", {
           method: "POST",
           body: {
@@ -241,76 +177,30 @@
           return Object.assign({}, payload, saved || {});
         });
       }
-      payload.id = window.GQ.genId();
-      payload.created_at = new Date().toISOString();
-      var list = demoOrders();
-      list.unshift(payload);
-      lsWrite(LS_ORDERS, list);
-      return Promise.resolve(payload);
+      return notConfigured();
     },
     listOrders: function () {
-      if (isReal) {
-        return sbFetch("/rest/v1/orders?select=*&order=created_at.desc", { auth: true })
-          .then(function (rows) { return Array.isArray(rows) ? rows : []; });
-      }
-      return Promise.resolve(demoOrders());
+      if (!isReal) return notConfigured();
+      return sbFetch("/rest/v1/orders?select=*&order=created_at.desc", { auth: true })
+        .then(function (rows) { return Array.isArray(rows) ? rows : []; });
     },
     updateOrderStatus: function (id, status) {
-      if (isReal) {
-        return sbFetch("/rest/v1/orders?id=eq." + encodeURIComponent(id), {
-          method: "PATCH", auth: true, body: { status: status },
-          prefer: "return=representation"
-        });
-      }
-      var list = demoOrders();
-      list.forEach(function (o) { if (o.id === id) o.status = status; });
-      lsWrite(LS_ORDERS, list);
-      return Promise.resolve();
+      if (!isReal) return notConfigured();
+      return sbFetch("/rest/v1/orders?id=eq." + encodeURIComponent(id), {
+        method: "PATCH", auth: true, body: { status: status },
+        prefer: "return=representation"
+      });
     },
     deleteOrder: function (id) {
-      if (isReal) {
-        return sbFetch("/rest/v1/orders?id=eq." + encodeURIComponent(id),
-          { method: "DELETE", auth: true });
-      }
-      lsWrite(LS_ORDERS, demoOrders().filter(function (o) { return o.id !== id; }));
-      return Promise.resolve();
+      if (!isReal) return notConfigured();
+      return sbFetch("/rest/v1/orders?id=eq." + encodeURIComponent(id),
+        { method: "DELETE", auth: true });
     },
 
-    // ---------- ورود مدیر ----------
     isLoggedIn: function () {
-      if (!isReal) return sessionStorage.getItem(SS_DEMO_AUTH) === "1";
       var s = session();
       return !!(s && s.access_token &&
         (!s.expires_at || s.expires_at > Date.now() || s.refresh_token));
-    },
-    demoHasPassword: function () { return !!localStorage.getItem(LS_ADMIN_HASH); },
-    hashPassword: function (pw) {
-      var text = "ghasr-demo::" + pw;
-      if (window.crypto && crypto.subtle && window.TextEncoder) {
-        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
-          .then(function (buf) {
-            return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-              return ("0" + b.toString(16)).slice(-2);
-            }).join("");
-          });
-      }
-      var h = 5381;
-      for (var i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
-      return Promise.resolve("simple-" + h.toString(16));
-    },
-    demoSetPassword: function (pw) {
-      return Store.hashPassword(pw).then(function (h) {
-        localStorage.setItem(LS_ADMIN_HASH, h);
-        sessionStorage.setItem(SS_DEMO_AUTH, "1");
-      });
-    },
-    demoLogin: function (pw) {
-      return Store.hashPassword(pw).then(function (h) {
-        if (h !== localStorage.getItem(LS_ADMIN_HASH)) {
-          throw new Error("رمز عبور اشتباه است.");
-        }
-        sessionStorage.setItem(SS_DEMO_AUTH, "1");
-      });
     },
     realLogin: function (email, password) {
       return rawFetch("/auth/v1/token?grant_type=password", {
@@ -331,25 +221,10 @@
     logout: function () {
       var s = session();
       clearSession();
-      sessionStorage.removeItem(SS_DEMO_AUTH);
       if (isReal && s && s.access_token) {
         rawFetch("/auth/v1/logout", { method: "POST" }, s.access_token)
-          .catch(function () { /* خروج محلی انجام شده است */ });
+          .catch(function () {  });
       }
-    },
-
-    // ---------- خروجی/ورودی دمو ----------
-    exportDemo: function () {
-      return { products: demoProducts(), orders: demoOrders(), exported_at: new Date().toISOString() };
-    },
-    importDemo: function (data) {
-      if (!data || !Array.isArray(data.products)) throw new Error("فایل معتبر نیست.");
-      lsWrite(LS_PRODUCTS, data.products);
-      if (Array.isArray(data.orders)) lsWrite(LS_ORDERS, data.orders);
-    },
-    resetDemo: function () {
-      localStorage.removeItem(LS_PRODUCTS);
-      localStorage.removeItem(LS_ORDERS);
     }
   };
 

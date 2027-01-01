@@ -1,4 +1,3 @@
-// ابزارهای مشترک فروشگاه و پنل مدیریت
 (function () {
   "use strict";
 
@@ -83,7 +82,6 @@
     return "https://eitaa.com/" + clean;
   }
 
-  // ---------- تصویرهای داخلی (SVG)؛ عکس جعلی استفاده نمی‌شود ----------
   function illustration(icon, cls) {
     cls = cls || "";
     if (icon === "egg") {

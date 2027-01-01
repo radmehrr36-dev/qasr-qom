@@ -1,18 +1,3 @@
--- ============================================================
--- پایگاه داده «محصولات ارگانیک قصر [قم]» — Supabase (PostgreSQL)
--- این فایل را یک بار در داشبورد Supabase اجرا کنید:
---   SQL Editor → New query → کل متن را جای‌گذاری کنید → Run
--- اجرای دوباره امن است: جدول‌ها دوباره ساخته نمی‌شوند،
--- سیاست‌ها بازنویسی می‌شوند و محصولات اولیه تکراری وارد نمی‌شوند.
---
--- ⚠️ قیمت‌های کنجد و ارده از فهرست ۱۷ آذر کانال است و در ۱ دی
---    فهرست قیمت به‌روز اعلام شد؛ پیش از انتشار در پنل مدیریت
---    بازبینی کنید. قیمت عسل‌ها برای کل ظرف است و تخم‌مرغ با
---    قیمت بالاتر ۵۲۸٬۰۰۰ تومان ثبت شده است.
--- ============================================================
-
-
--- ---------- جدول محصولات ----------
 create table if not exists public.products (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(name) between 1 and 200),
@@ -32,7 +17,6 @@ create table if not exists public.products (
   updated_at  timestamptz not null default now()
 );
 
--- ---------- جدول درخواست‌ها ----------
 create table if not exists public.orders (
   id            uuid primary key default gen_random_uuid(),
   code          text not null unique,
@@ -62,7 +46,6 @@ create index if not exists orders_status_idx
 create index if not exists orders_mobile_idx
   on public.orders (mobile);
 
--- به‌روزرسانی خودکار updated_at محصولات
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -79,18 +62,15 @@ create trigger products_touch_updated_at
   before update on public.products
   for each row execute function public.touch_updated_at();
 
--- ---------- امنیت ردیفی (RLS) ----------
 alter table public.products enable row level security;
 alter table public.orders   enable row level security;
 
--- مشتری (anon) فقط محصولات فعال را می‌بیند.
 drop policy if exists "products public read active" on public.products;
 create policy "products public read active"
   on public.products for select
   to anon
   using (active = true);
 
--- فقط مدیر دارای app_metadata.role=admin به محصولات دسترسی مدیریتی دارد.
 drop policy if exists "products admin all" on public.products;
 create policy "products admin all"
   on public.products for all
@@ -98,8 +78,6 @@ create policy "products admin all"
   using ((auth.jwt()->'app_metadata'->>'role') = 'admin')
   with check ((auth.jwt()->'app_metadata'->>'role') = 'admin');
 
--- درخواست‌ها فقط برای مدیر دارای app_metadata.role=admin؛ مشتری هیچ دسترسی مستقیمی
--- به جدول درخواست‌ها ندارد (نه خواندن، نه نوشتن مستقیم).
 drop policy if exists "orders admin all" on public.orders;
 create policy "orders admin all"
   on public.orders for all
@@ -107,18 +85,12 @@ create policy "orders admin all"
   using ((auth.jwt()->'app_metadata'->>'role') = 'admin')
   with check ((auth.jwt()->'app_metadata'->>'role') = 'admin');
 
--- دسترسی‌های پایه جدول‌ها (RLS روی همین‌ها اعمال می‌شود)
 revoke all on public.products from anon;
 revoke all on public.orders   from anon;
 grant select on public.products to anon;
 grant select, insert, update, delete on public.products to authenticated;
 grant select, insert, update, delete on public.orders   to authenticated;
 
--- ---------- ثبت امن درخواست مشتری ----------
--- مشتری مستقیم در جدول نمی‌نویسد؛ این تابع با دسترسی مالک
--- (security definer) اجرا می‌شود، اقلام را با جدول محصولات
--- تطبیق می‌دهد، قیمت‌ها و جمع را از دیتابیس بازحساب می‌کند
--- (قیمت ارسالی مشتری ملاک نیست) و کد پیگیری می‌سازد.
 create or replace function public.create_order(
   p_customer_name text,
   p_mobile        text,
@@ -156,7 +128,6 @@ begin
     raise exception 'سبد درخواست خالی یا نامعتبر است.';
   end if;
 
-  -- جلوگیری ساده از ثبت انبوه با یک شماره
   select count(*) into v_recent
   from public.orders
   where mobile = v_mobile
@@ -165,7 +136,6 @@ begin
     raise exception 'تعداد درخواست‌های این شماره زیاد است؛ کمی بعد دوباره تلاش کنید یا به ادمین پیام بدهید.';
   end if;
 
-  -- تطبیق اقلام با محصولات فعال و بازحساب قیمت‌ها از دیتابیس
   with requested as (
     select (elem->>'product_id')::uuid as product_id,
            sum((elem->>'qty')::integer) as qty
@@ -193,7 +163,6 @@ begin
     raise exception 'محصول معتبری در سبد پیدا نشد؛ صفحه را تازه‌سازی و دوباره تلاش کنید.';
   end if;
 
-  -- کد پیگیری یکتا
   loop
     v_attempt := v_attempt + 1;
     v_code := 'GQ-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
@@ -229,9 +198,6 @@ revoke all on function public.create_order(text, text, text, text, text, text, j
 grant execute on function public.create_order(text, text, text, text, text, text, jsonb)
   to anon, authenticated;
 
--- ---------- محصولات اولیه کانال ایتا ----------
--- ۲۴ محصول؛ «شکلات» غیرفعال است تا اطلاعاتش در پنل کامل شود.
--- اگر محصولی با همین نام از قبل باشد، دوباره وارد نمی‌شود.
 insert into public.products
   (name, category, price, unit, stock, description, image_url, icon, featured, active, sort_order)
 select s.name, s.category, s.price, s.unit, s.stock, s.description,

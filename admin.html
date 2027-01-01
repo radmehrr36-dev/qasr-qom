@@ -31,8 +31,6 @@
 
 <main class="wrap admin-shell">
   <div class="mode-banner" id="modeBanner"></div>
-
-  <!-- ورود -->
   <section class="login-card hidden" id="loginCard">
     <div class="logo-badge" aria-hidden="true">
       <span class="crown">♛</span><span class="qasr">Qasr</span><span class="org">Organic Products</span>
@@ -40,7 +38,7 @@
     <h1 id="loginTitle">ورود مدیر</h1>
     <p class="sub" id="loginSub"></p>
     <form id="loginForm" novalidate>
-      <div class="field hidden" id="emailField">
+      <div class="field" id="emailField">
         <label for="inEmail">ایمیل مدیر</label>
         <input id="inEmail" type="email" autocomplete="username" placeholder="admin@example.com" dir="ltr" style="text-align:right">
       </div>
@@ -48,34 +46,16 @@
         <label for="inPassword" id="passwordLabel">رمز عبور</label>
         <input id="inPassword" type="password" autocomplete="current-password" dir="ltr" style="text-align:right">
       </div>
-      <div class="field hidden" id="password2Field">
-        <label for="inPassword2">تکرار رمز عبور</label>
-        <input id="inPassword2" type="password" autocomplete="new-password" dir="ltr" style="text-align:right">
-      </div>
       <button class="btn gold submit-btn" id="loginBtn" type="submit">ورود به پنل</button>
     </form>
   </section>
-
-  <!-- پنل -->
   <section class="hidden" id="panel">
-    <div class="warn-list" id="priceWarnings">
-      <strong>⚠️ پیش از انتشار سایت، این قیمت‌ها را بازبینی کنید:</strong>
-      <ul>
-        <li>قیمت‌های کنجد و ارده از فهرست <b>۱۷ آذر</b> کانال است؛ در <b>۱ دی</b> فهرست قیمت به‌روز اعلام شد ولی متنش خوانا نبود، پس ممکن است قیمت‌ها عوض شده باشند.</li>
-        <li>تخم‌مرغ محلی طبق دستور شما با قیمت بالاتر، <b>۵۲۸٬۰۰۰ تومان</b> برای هر شانه ۳۰تایی، ثبت شده است.</li>
-        <li>قیمت عسل‌ها طبق تأیید شما برای <b>کل ظرف</b> ثبت شده است. وزن و بسته‌بندی هر محصول را هنگام افزودن یا ویرایش در همین پنل، در فیلد «وزن / واحد فروش» خودتان مشخص می‌کنید.</li>
-        <li>«شکلات» چون جزئیاتی در کانال نداشت، غیرفعال است؛ اطلاعاتش را کامل و فعالش کنید.</li>
-      </ul>
-    </div>
-
     <div class="tabs" role="tablist" aria-label="بخش‌های پنل">
       <button class="tab on" data-tab="dashboard" type="button">داشبورد</button>
       <button class="tab" data-tab="orders" type="button">درخواست‌ها<span class="count hidden" id="newOrdersCount">۰</span></button>
       <button class="tab" data-tab="products" type="button">محصولات</button>
-      <button class="tab" data-tab="settings" type="button">تنظیمات و راهنما</button>
+      <button class="tab" data-tab="settings" type="button">تنظیمات</button>
     </div>
-
-    <!-- داشبورد -->
     <div data-pane="dashboard">
       <div class="stats">
         <div class="stat alert"><div class="n" id="statNew">۰</div><div class="t">درخواست جدید (منتظر تماس)</div></div>
@@ -88,8 +68,6 @@
         <div id="recentOrders"></div>
       </div>
     </div>
-
-    <!-- درخواست‌ها -->
     <div data-pane="orders" class="hidden">
       <div class="panel">
         <h2>درخواست‌های ثبت‌شده</h2>
@@ -111,8 +89,6 @@
         <div id="ordersList"></div>
       </div>
     </div>
-
-    <!-- محصولات -->
     <div data-pane="products" class="hidden">
       <div class="panel">
         <h2>افزودن / ویرایش محصول</h2>
@@ -191,38 +167,14 @@
         <div id="productsList"></div>
       </div>
     </div>
-
-    <!-- تنظیمات -->
     <div data-pane="settings" class="hidden">
       <div class="panel">
         <h2>وضعیت اتصال</h2>
         <div id="connectionInfo"></div>
       </div>
-      <div class="panel hidden" id="demoTools">
-        <h2>ابزارهای حالت دمو</h2>
-        <p>در حالت دمو داده‌ها فقط در همین مرورگر هستند. می‌توانید از آن‌ها نسخه پشتیبان بگیرید یا برگردانید.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn ghost small" id="exportJson" type="button">خروجی JSON</button>
-          <label class="btn ghost small" style="cursor:pointer">
-            ورود JSON
-            <input type="file" id="importJson" accept="application/json" class="hidden">
-          </label>
-          <button class="btn danger small" id="resetDemo" type="button">بازنشانی داده‌های دمو</button>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>راهنمای کوتاه</h2>
-        <ul>
-          <li>راهنمای کامل انتشار روی GitHub و اتصال Supabase در فایل <code class="inline">README-fa.md</code> کنار پروژه است.</li>
-          <li>کانال ایتا: <a href="https://eitaa.com/ghasr_qom" target="_blank" rel="noopener" dir="ltr">@ghasr_qom</a> — ادمین: <a href="https://eitaa.com/TAHA_Arjmande" target="_blank" rel="noopener" dir="ltr">@TAHA_Arjmande</a></li>
-          <li>درخواست جدید را باز کنید، با مشتری تماس بگیرید یا در ایتا پیام بدهید و وضعیت را «تماس گرفته شد» کنید.</li>
-        </ul>
-      </div>
     </div>
   </section>
 </main>
-
-<!-- جزئیات درخواست -->
 <div class="modal-wrap" id="orderModal" role="dialog" aria-modal="true" aria-label="جزئیات درخواست">
   <div class="modal">
     <button class="icon-btn close-x" data-close="orderModal" type="button" aria-label="بستن">✕</button>
